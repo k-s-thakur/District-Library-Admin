@@ -13,6 +13,7 @@ import {
   BarChart3,
   Printer,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 
 interface AttendanceRecord {
@@ -244,6 +245,18 @@ export default function StaffAttendancePage() {
       await fetchDailyAttendance();
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Failed to mark exit");
+    }
+  };
+
+  const handleDeleteRecord = async (recordId: string) => {
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`/api/attendance/${recordId}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to delete record");
+      await fetchDailyAttendance();
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to delete record");
     }
   };
 
@@ -704,16 +717,25 @@ export default function StaffAttendancePage() {
                         )}
                       </td>
                       <td className="py-3.5 px-5 text-right">
-                        {rec.status === "IN" ? (
+                        <div className="inline-flex items-center justify-end gap-2">
+                          {rec.status === "IN" ? (
+                            <button
+                              onClick={() => handleMarkExit(rec.id)}
+                              className="px-3 py-1 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs cursor-pointer"
+                            >
+                              Mark Exit
+                            </button>
+                          ) : (
+                            <span className="text-[11px] text-slate-400">Completed</span>
+                          )}
                           <button
-                            onClick={() => handleMarkExit(rec.id)}
-                            className="px-3 py-1 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs cursor-pointer"
+                            onClick={() => handleDeleteRecord(rec.id)}
+                            className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-slate-400 hover:text-rose-600 transition cursor-pointer"
+                            title="Delete entry"
                           >
-                            Mark Exit
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
-                        ) : (
-                          <span className="text-[11px] text-slate-400">Completed</span>
-                        )}
+                        </div>
                       </td>
                     </tr>
                   ))}

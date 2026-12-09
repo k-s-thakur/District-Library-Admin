@@ -6,6 +6,8 @@ function formatTime12h(date: Date): string {
   return date.toLocaleTimeString("en-US", {
     hour: "2-digit",
     minute: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Kolkata",
   });
 }
 
@@ -63,6 +65,33 @@ export async function PATCH(
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to mark exit";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  _req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getCurrentUser();
+    if (!session) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
+    if (!["SUPER_ADMIN", "LIBRARIAN"].includes(session.role)) {
+      return NextResponse.json({ error: "Staff access required" }, { status: 403 });
+    }
+
+    const { id } = await context.params;
+    const existing = await prisma.attendanceLog.findUnique({ where: { id } });
+    if (!existing) {
+      return NextResponse.json({ error: "Attendance record not found" }, { status: 404 });
+    }
+
+    await prisma.attendanceLog.delete({ where: { id } });
+    return NextResponse.json({ deleted: true, id });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to delete attendance record";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
