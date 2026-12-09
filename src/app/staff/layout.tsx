@@ -24,6 +24,7 @@ import {
   UserCheck,
   Shield,
   Lock,
+  Clock,
 } from "lucide-react";
 import { StaffProvider, useStaff } from "@/context/StaffContext";
 
@@ -102,6 +103,7 @@ function StaffLayoutInner({ children }: { children: React.ReactNode }) {
   const getPageTitle = () => {
     if (pathname.includes("/staff/overview") || pathname === "/staff") return "Dashboard";
     if (pathname.includes("/staff/circulation")) return "Circulation Desk";
+    if (pathname.includes("/staff/attendance")) return "Live Attendance";
     if (pathname.includes("/staff/finance")) return "Finance & Receipts";
     if (pathname.includes("/staff/catalogue") || pathname.includes("/staff/inventory")) return "Catalogue & Stacks";
     if (pathname.includes("/staff/members")) return "Members Directory";
@@ -131,6 +133,12 @@ function StaffLayoutInner({ children }: { children: React.ReactNode }) {
           icon: ArrowLeftRight,
           badge: "12",
           active: pathname.startsWith("/staff/circulation"),
+        },
+        {
+          href: "/staff/attendance",
+          label: "Live Attendance",
+          icon: Clock,
+          active: pathname.startsWith("/staff/attendance"),
         },
         {
           href: "/staff/finance",
@@ -228,13 +236,9 @@ function StaffLayoutInner({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[#f8faf9] text-slate-800 antialiased font-sans">
+    <div className="min-h-screen flex flex-row bg-[#f8faf9] text-slate-800 antialiased font-sans">
       {/* 1. SLIM / THIN DARK FOREST GREEN NAVIGATION PANEL (Image 1 Style) */}
-      <aside
-        className={`w-full md:w-[70px] bg-[#012f24] text-white shrink-0 flex flex-col items-center justify-between border-r border-[#033c2e] z-40 relative transition-all print:hidden ${
-          mobileSidebarOpen ? "fixed inset-y-0 left-0 w-64 shadow-2xl z-50 md:static md:w-[70px]" : "hidden md:flex"
-        }`}
-      >
+      <aside className="w-[70px] bg-[#012f24] text-white shrink-0 flex flex-col items-center justify-between border-r border-[#033c2e] relative z-40 print:hidden">
         {/* Subtle Organic Leaf Watermark at bottom */}
         <div className="absolute bottom-0 left-0 w-full pointer-events-none opacity-25 overflow-hidden select-none">
           <svg
@@ -459,13 +463,6 @@ function StaffLayoutInner({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-30 bg-white border-b border-slate-200/90 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 print:hidden">
           {/* Breadcrumb Left */}
           <div className="flex items-center gap-2 text-xs">
-            <button
-              onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
-              className="md:hidden p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 cursor-pointer"
-              title="Toggle Menu"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
             <span className="text-slate-400 font-normal">Portal</span>
             <span className="text-slate-400">&gt;</span>
             <span className="text-slate-900 font-semibold">{getPageTitle()}</span>

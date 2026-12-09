@@ -266,3 +266,22 @@ model AuditLog {
   ipAddress    String?
   timestamp    DateTime @default(now())
 }
+
+model AttendanceLog {
+  id              String    @id @default(uuid())
+  date            String    // YYYY-MM-DD
+  studentId       String
+  studentName     String
+  entryAt         DateTime  @default(now())
+  exitAt          DateTime?
+  entryTime       String    // e.g. "09:00 AM"
+  exitTime        String    @default("-")
+  durationMinutes Int       @default(0)
+  status          String    @default("IN") // IN, OUT
+  recordedBy      String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([date])
+  @@index([studentId])
+}
