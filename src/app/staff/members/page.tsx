@@ -36,6 +36,7 @@ import BarcodeSVG from "@/components/BarcodeSVG";
 interface MemberRecord {
   id: string;
   name: string;
+  fatherName?: string;
   subtitle: string;
   memberNo: string;
   category: "Adult" | "Student" | "Senior" | "Researcher" | "Govt Staff";
@@ -207,6 +208,7 @@ export default function StaffMembersPage() {
     return {
       id: m.id,
       name: m.fullName,
+      fatherName: m.fatherName || undefined,
       subtitle: m.phone || (m.address ? m.address.slice(0, 30) : "Patron Record"),
       memberNo: m.memberNo,
       category: cat,
@@ -681,6 +683,7 @@ export default function StaffMembersPage() {
             <thead>
               <tr className="bg-[#f2f7f4] border-b border-slate-200/80 text-[11px] font-bold text-[#536b60] uppercase tracking-wider">
                 <th className="py-3 px-4">MEMBER</th>
+                <th className="py-3 px-4">PHONE &amp; ADDRESS</th>
                 <th className="py-3 px-4">LOGIN CREDENTIALS (USER ID & PASSWORD)</th>
                 <th className="py-3 px-4">CATEGORY</th>
                 <th className="py-3 px-4">NEXT DUE DATE</th>
@@ -691,7 +694,7 @@ export default function StaffMembersPage() {
             <tbody className="divide-y divide-slate-100">
               {filteredMembers.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400">
+                  <td colSpan={7} className="py-8 text-center text-slate-400">
                     No members match your search criteria.
                   </td>
                 </tr>
@@ -711,10 +714,23 @@ export default function StaffMembersPage() {
                             <div className="font-semibold text-slate-900 leading-tight">
                               {member.name}
                             </div>
-                            <div className="text-[11px] text-slate-400 mt-0.5">
-                              {member.email || member.subtitle}
+                            <div className="text-[11px] text-slate-500 mt-0.5">
+                              {member.fatherName
+                                ? `Father: ${member.fatherName}`
+                                : member.email && !member.email.endsWith("@janatalibrary.local")
+                                ? member.email
+                                : member.subtitle}
                             </div>
                           </div>
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 px-4 max-w-[230px]">
+                        <div className="font-mono text-[11px] font-semibold text-slate-800">
+                          {member.phone || "—"}
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-0.5 leading-snug break-words">
+                          {member.address || "—"}
                         </div>
                       </td>
 
