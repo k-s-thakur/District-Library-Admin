@@ -963,11 +963,10 @@ export default function StaffMembersPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-slate-700 font-medium mb-1">
-                    Email Address *
+                    Email Address
                   </label>
                   <input
                     type="email"
-                    required
                     placeholder="name@domain.com"
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}

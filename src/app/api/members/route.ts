@@ -31,13 +31,18 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { fullName, email, phone, address, category, password, memberNo } = body;
 
-    if (!fullName || !email) {
-      return NextResponse.json({ error: "fullName and email are required" }, { status: 400 });
+    if (!fullName || !fullName.trim()) {
+      return NextResponse.json({ error: "fullName is required" }, { status: 400 });
     }
 
+    const resolvedEmail =
+      email && String(email).trim()
+        ? String(email).trim()
+        : `member-${Date.now()}@janatalibrary.local`;
+
     const member = await registerMember({
-      fullName,
-      email,
+      fullName: fullName.trim(),
+      email: resolvedEmail,
       phone,
       address,
       category: category || "GENERAL_CITIZEN",
