@@ -136,7 +136,7 @@ export default function StaffMembersPage() {
 
   // Registration Form State
   const [newName, setNewName] = useState("");
-  const [newEmail, setNewEmail] = useState("");
+  const [newFatherName, setNewFatherName] = useState("");
   const [newPhone, setNewPhone] = useState("");
   const [newCategory, setNewCategory] = useState<"Adult" | "Student" | "Senior" | "Researcher" | "Govt Staff">("Adult");
   const [newAddress, setNewAddress] = useState("");
@@ -379,7 +379,8 @@ export default function StaffMembersPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           fullName: newName.trim(),
-          email: newEmail.trim() || `member-${Date.now()}@janatalibrary.local`,
+          fatherName: newFatherName.trim() || undefined,
+          email: `member-${Date.now()}@janatalibrary.local`,
           phone: newPhone.trim() || undefined,
           address: newAddress.trim() || undefined,
           category: categoryEnumMap[newCategory] || "GENERAL_CITIZEN",
@@ -405,7 +406,7 @@ export default function StaffMembersPage() {
       });
 
       setNewName("");
-      setNewEmail("");
+      setNewFatherName("");
       setNewPhone("");
       setNewAddress("");
       setNewUserId("");
@@ -963,13 +964,13 @@ export default function StaffMembersPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-slate-700 font-medium mb-1">
-                    Email Address
+                    Father&apos;s Name
                   </label>
                   <input
-                    type="email"
-                    placeholder="name@domain.com"
-                    value={newEmail}
-                    onChange={(e) => setNewEmail(e.target.value)}
+                    type="text"
+                    placeholder="e.g. Rajesh Kumar / पिता का नाम"
+                    value={newFatherName}
+                    onChange={(e) => setNewFatherName(e.target.value)}
                     className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-[#0d7a55]"
                   />
                 </div>

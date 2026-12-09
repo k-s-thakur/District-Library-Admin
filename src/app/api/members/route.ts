@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { fullName, email, phone, address, category, password, memberNo } = body;
+    const { fullName, fatherName, email, phone, address, category, password, memberNo } = body;
 
     if (!fullName || !fullName.trim()) {
       return NextResponse.json({ error: "fullName is required" }, { status: 400 });
@@ -42,6 +42,7 @@ export async function POST(req: NextRequest) {
 
     const member = await registerMember({
       fullName: fullName.trim(),
+      fatherName: fatherName ? String(fatherName).trim() : undefined,
       email: resolvedEmail,
       phone,
       address,

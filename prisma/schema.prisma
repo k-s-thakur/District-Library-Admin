@@ -31,6 +31,7 @@ model Member {
   id               String        @id @default(uuid())
   memberNo         String        @unique // e.g. GPL-2026-00001
   fullName         String
+  fatherName       String?
   email            String        @unique
   phone            String?
   address          String?

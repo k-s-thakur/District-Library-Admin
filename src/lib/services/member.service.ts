@@ -5,6 +5,7 @@ const TX_OPTIONS = { maxWait: 20000, timeout: 60000 };
 
 export interface RegisterMemberInput {
   fullName: string;
+  fatherName?: string;
   email: string;
   phone?: string;
   address?: string;
@@ -20,6 +21,7 @@ export async function listMembers(search?: string, category?: string, status?: s
     const s = search.trim();
     where.OR = [
       { fullName: { contains: s } },
+      { fatherName: { contains: s } },
       { memberNo: { contains: s } },
       { email: { contains: s } },
       { phone: { contains: s } },
@@ -149,6 +151,7 @@ export async function registerMember(input: RegisterMemberInput) {
       data: {
         memberNo,
         fullName: input.fullName,
+        fatherName: input.fatherName?.trim() || null,
         email: input.email,
         phone: input.phone || null,
         address: input.address || null,
