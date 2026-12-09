@@ -104,15 +104,43 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const studentId = String(body?.studentId || "").trim().toUpperCase();
-    const studentName = String(body?.studentName || "").trim();
+    let studentId = String(body?.studentId || "").trim().toUpperCase();
+    let studentName = String(body?.studentName || "").trim();
     const date = String(body?.date || getTodayDateString()).trim();
 
-    if (!studentId || !studentName) {
+    if (!studentId && !studentName) {
       return NextResponse.json(
-        { error: "studentId and studentName are required" },
+        { error: "Please enter Student ID or Student Name" },
         { status: 400 }
       );
+    }
+
+    if (!studentName && studentId) {
+      const member = await prisma.member.findFirst({
+        where: { memberNo: { equals: studentId, mode: "insensitive" } },
+        select: { memberNo: true, fullName: true },
+      });
+      if (!member) {
+        return NextResponse.json(
+          { error: `No member found with ID "${studentId}"` },
+          { status: 404 }
+        );
+      }
+      studentId = member.memberNo;
+      studentName = member.fullName;
+    } else if (!studentId && studentName) {
+      const member = await prisma.member.findFirst({
+        where: { fullName: { contains: studentName, mode: "insensitive" } },
+        select: { memberNo: true, fullName: true },
+      });
+      if (!member) {
+        return NextResponse.json(
+          { error: `No member found matching "${studentName}"` },
+          { status: 404 }
+        );
+      }
+      studentId = member.memberNo;
+      studentName = member.fullName;
     }
 
     const existingActive = await prisma.attendanceLog.findFirst({

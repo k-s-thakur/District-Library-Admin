@@ -79,6 +79,10 @@ export default function StaffAttendancePage() {
   const [showCheckInForm, setShowCheckInForm] = useState(false);
   const [newStudentId, setNewStudentId] = useState("");
   const [newStudentName, setNewStudentName] = useState("");
+  const [membersList, setMembersList] = useState<
+    { id: string; memberNo: string; fullName: string; fatherName?: string | null; phone?: string | null }[]
+  >([]);
+  const [activeLookupField, setActiveLookupField] = useState<"id" | "name" | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -153,6 +157,84 @@ export default function StaffAttendancePage() {
     }
   }, [activeTab, fetchDailyAttendance, fetchMonthlyReport]);
 
+  useEffect(() => {
+    if (showCheckInForm && membersList.length === 0) {
+      fetch("/api/members")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data && Array.isArray(data.members)) {
+            setMembersList(data.members);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [showCheckInForm, membersList.length]);
+
+  const idSuggestions = useMemo(() => {
+    const q = newStudentId.trim().toLowerCase();
+    if (!q || activeLookupField !== "id") return [];
+    return membersList
+      .filter(
+        (m) =>
+          m.memberNo.toLowerCase().includes(q) ||
+          m.fullName.toLowerCase().includes(q)
+      )
+      .slice(0, 6);
+  }, [newStudentId, membersList, activeLookupField]);
+
+  const nameSuggestions = useMemo(() => {
+    const q = newStudentName.trim().toLowerCase();
+    if (!q || activeLookupField !== "name") return [];
+    return membersList
+      .filter(
+        (m) =>
+          m.fullName.toLowerCase().includes(q) ||
+          m.memberNo.toLowerCase().includes(q) ||
+          (m.phone && m.phone.includes(q))
+      )
+      .slice(0, 6);
+  }, [newStudentName, membersList, activeLookupField]);
+
+  const matchedMember = useMemo(() => {
+    const idQ = newStudentId.trim().toLowerCase();
+    const nameQ = newStudentName.trim().toLowerCase();
+    return membersList.find(
+      (m) =>
+        (idQ && m.memberNo.toLowerCase() === idQ) ||
+        (nameQ && m.fullName.toLowerCase() === nameQ)
+    );
+  }, [newStudentId, newStudentName, membersList]);
+
+  const handleStudentIdChange = (val: string) => {
+    setNewStudentId(val);
+    setActiveLookupField("id");
+    const q = val.trim().toLowerCase();
+    if (!q) return;
+    const exact = membersList.find((m) => m.memberNo.toLowerCase() === q);
+    if (exact) {
+      setNewStudentName(exact.fullName);
+      setActiveLookupField(null);
+    }
+  };
+
+  const handleStudentNameChange = (val: string) => {
+    setNewStudentName(val);
+    setActiveLookupField("name");
+    const q = val.trim().toLowerCase();
+    if (!q) return;
+    const exact = membersList.find((m) => m.fullName.toLowerCase() === q);
+    if (exact) {
+      setNewStudentId(exact.memberNo);
+      setActiveLookupField(null);
+    }
+  };
+
+  const selectSuggestedMember = (m: { memberNo: string; fullName: string }) => {
+    setNewStudentId(m.memberNo);
+    setNewStudentName(m.fullName);
+    setActiveLookupField(null);
+  };
+
   const handleMarkExit = async (recordId: string) => {
     setErrorMsg(null);
     try {
@@ -169,7 +251,10 @@ export default function StaffAttendancePage() {
     e.preventDefault();
     const id = newStudentId.trim().toUpperCase();
     const name = newStudentName.trim();
-    if (!id || !name) return;
+    if (!id && !name) {
+      setErrorMsg("Please enter Student ID or Student Name");
+      return;
+    }
 
     setSubmitting(true);
     setErrorMsg(null);
@@ -402,50 +487,117 @@ export default function StaffAttendancePage() {
           {showCheckInForm && (
             <form
               onSubmit={handleCheckIn}
-              className="bg-white border border-emerald-200 rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-end gap-3"
+              className="bg-white border border-emerald-200 rounded-2xl p-4 shadow-xs space-y-3"
             >
-              <div className="flex-1">
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  Student ID
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newStudentId}
-                  onChange={(e) => setNewStudentId(e.target.value)}
-                  placeholder="e.g. ST003"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-[#0d7a55]"
-                />
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+                <div className="flex-1 relative">
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Student ID
+                  </label>
+                  <input
+                    type="text"
+                    value={newStudentId}
+                    onChange={(e) => handleStudentIdChange(e.target.value)}
+                    onFocus={() => setActiveLookupField("id")}
+                    placeholder="e.g. GPL-2026-0033"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-[#0d7a55]"
+                  />
+                  {idSuggestions.length > 0 && (
+                    <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-30 max-h-48 overflow-y-auto divide-y divide-slate-100">
+                      {idSuggestions.map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => selectSuggestedMember(m)}
+                          className="w-full px-3 py-2 text-left hover:bg-emerald-50 flex items-center justify-between gap-2 text-xs cursor-pointer"
+                        >
+                          <span className="font-mono font-semibold text-slate-900">
+                            {m.memberNo}
+                          </span>
+                          <span className="text-slate-600 truncate">{m.fullName}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex-1 relative">
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Student Name
+                  </label>
+                  <input
+                    type="text"
+                    value={newStudentName}
+                    onChange={(e) => handleStudentNameChange(e.target.value)}
+                    onFocus={() => setActiveLookupField("name")}
+                    placeholder="Type ID or Name to auto-fill..."
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-[#0d7a55]"
+                  />
+                  {nameSuggestions.length > 0 && (
+                    <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-30 max-h-48 overflow-y-auto divide-y divide-slate-100">
+                      {nameSuggestions.map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => selectSuggestedMember(m)}
+                          className="w-full px-3 py-2 text-left hover:bg-emerald-50 flex items-center justify-between gap-2 text-xs cursor-pointer"
+                        >
+                          <span className="font-medium text-slate-900 truncate">
+                            {m.fullName}
+                            {m.fatherName ? (
+                              <span className="text-slate-400 font-normal">
+                                {" "}
+                                ({m.fatherName})
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="font-mono text-[11px] text-[#0d7a55] shrink-0">
+                            {m.memberNo}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="px-4 py-2 rounded-lg bg-[#0d7a55] hover:bg-[#0a6344] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    {submitting ? "Saving..." : "Check In"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowCheckInForm(false);
+                      setActiveLookupField(null);
+                    }}
+                    className="px-3 py-2 rounded-lg border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
-              <div className="flex-1">
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  Student Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newStudentName}
-                  onChange={(e) => setNewStudentName(e.target.value)}
-                  placeholder="e.g. Ananya"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-[#0d7a55]"
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-4 py-2 rounded-lg bg-[#0d7a55] hover:bg-[#0a6344] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
-                >
-                  {submitting ? "Saving..." : "Check In"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowCheckInForm(false)}
-                  className="px-3 py-2 rounded-lg border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-                >
-                  Cancel
-                </button>
-              </div>
+
+              {matchedMember && (
+                <div className="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200/80 rounded-lg px-3 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <span>
+                    <strong>Member:</strong> {matchedMember.fullName} ({matchedMember.memberNo})
+                  </span>
+                  {matchedMember.fatherName && (
+                    <span>
+                      <strong>Father:</strong> {matchedMember.fatherName}
+                    </span>
+                  )}
+                  {matchedMember.phone && (
+                    <span>
+                      <strong>Phone:</strong> {matchedMember.phone}
+                    </span>
+                  )}
+                </div>
+              )}
             </form>
           )}
 
